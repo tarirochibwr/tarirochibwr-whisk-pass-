@@ -1,0 +1,11 @@
+{"stampsPerCoupon":5,"items":{
+"classic|360 ml":{"name":"Classic Matcha 360 ml","price":2,"matcha":true},"classic|500 ml":{"name":"Classic Matcha 500 ml","price":4,"matcha":true},
+"mango|360 ml":{"name":"Mango Matcha 360 ml","price":2.5,"matcha":true},"mango|500 ml":{"name":"Mango Matcha 500 ml","price":4.5,"matcha":true},
+"cinnamon|360 ml":{"name":"Toasted Cinnamon 360 ml","price":2,"matcha":true},"cinnamon|500 ml":{"name":"Toasted Cinnamon 500 ml","price":4,"matcha":true},
+"ube|360 ml":{"name":"Blueberry Ube 360 ml","price":2.5,"matcha":true},"ube|500 ml":{"name":"Blueberry Ube 500 ml","price":4.5,"matcha":true},
+"cranberry|360 ml":{"name":"Cranberry Matcha 360 ml","price":2,"matcha":true},"cranberry|500 ml":{"name":"Cranberry Matcha 500 ml","price":4.5,"matcha":true},
+"strawberry|360 ml":{"name":"Strawberry Cream 360 ml","price":2,"matcha":true},"strawberry|500 ml":{"name":"Strawberry Cream 500 ml","price":4.5,"matcha":true},
+"bsi|360 ml":{"name":"Brown Sugar Vanilla 360 ml","price":2.5,"matcha":true},"bsi|500 ml":{"name":"Brown Sugar Vanilla 500 ml","price":4.5,"matcha":true},
+"croissant":{"name":"Classic Croissant","price":2.5},"ubec":{"name":"Blueberry Ube Croissant","price":2.5},"matchac":{"name":"Matcha Croissant","price":2.5},
+"ice":{"name":"Matcha Ice Cream","price":2.5},"cookie":{"name":"Matcha Choc Chip Cookie","price":2},
+"icebar":{"name":"Matcha Ice Cream Bar","price":2}}}

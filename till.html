@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Whisk till</title>
+<style>
+body{font:16px/1.4 system-ui,sans-serif;background:#f7f6ec;color:#14180f;margin:0 auto;max-width:760px;padding:16px}
+h1,h2{color:#1e3f06;margin:14px 0 8px}
+input,select,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #c8cfb8;background:#fff;color:inherit;max-width:100%}
+button{background:#1e3f06;color:#fff;border:0;font-weight:700;cursor:pointer}button.alt{background:#e3e8d6;color:#1e3f06}
+.card{background:#fff;border:1px solid #dfe3d3;border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#err{color:#9b1c1c;font-weight:700;min-height:1.4em}
+pre{white-space:pre-wrap;background:#fff6f0;padding:10px;border-radius:8px}
+</style></head><body>
+<h1>Whisk till</h1>
+<div class="row"><input id="pin" type="password" placeholder="Till PIN" aria-label="Till PIN"><button id="go">Open till</button></div>
+<p id="err" role="status"></p>
+<h2>New order (in store or WhatsApp drive-through)</h2>
+<div class="card">
+  <div class="row"><select id="item" aria-label="Item"></select><button class="alt" id="add">Add</button></div>
+  <p id="basket">No items yet.</p>
+  <div class="row"><select id="channel" aria-label="Order type"><option>In store</option><option>Drive-through</option><option>Pickup</option></select><input id="phone" type="tel" placeholder="Customer phone" aria-label="Customer phone"><button id="create">Create order</button><button class="alt" id="clear">Clear</button></div>
+</div>
+<h2>Redeem for a free class</h2>
+<p>For a free drink, scan the code into the order below before tapping Mark paid.</p>
+<div class="row"><input id="code" placeholder="Scan or type code" aria-label="Coupon code"><button id="redeem">Redeem</button></div>
+<h2>Transfer a coupon to a friend</h2>
+<p>Only do this when the request comes from the owner's own WhatsApp number.</p>
+<div class="row"><input id="tcode" placeholder="WP-XXXXXXXX" aria-label="Coupon to transfer"><input id="tfrom" type="tel" placeholder="Owner's phone" aria-label="Owner's phone"><input id="tto" type="tel" placeholder="Friend's phone" aria-label="Friend's phone"><button id="transfer">Transfer</button></div>
+<p><a id="tsend" target="_blank" rel="noopener" hidden>Send the new code to the friend on WhatsApp</a></p>
+<h2>Orders</h2><div id="orders"></div>
+<script>
+const $=id=>document.getElementById(id);let menu,basket={},pin="";
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"x-till-pin":pin,"content-type":"application/json"},body:body&&JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j}
+const act=fn=>async()=>{$("err").textContent="";try{await fn()}catch(e){$("err").textContent=e.message}};
+function showBasket(){$("basket").textContent=Object.entries(basket).map(([k,q])=>q+" × "+menu.items[k].name).join(", ")||"No items yet."}
+function message(o){const i=o.invoice;return["Whisk receipt "+i.number,...i.lines.map(l=>`${l.qty} × ${l.name} $${(l.price*l.qty).toFixed(2)}`),i.free?`Free drink: ${i.free.name} -$${i.free.price.toFixed(2)} (${i.free.coupon})`:"",`Total $${i.total.toFixed(2)} paid by ${i.method}`,i.fiscal.status==="NOT_SENT"?"Not a fiscal tax invoice":"",...i.coupons.map(c=>`Reward coupon (free class or drink): ${c}\n${location.origin}/coupon?code=${c}`),i.stamps==null?"":`Stamps: ${i.stamps} of ${menu.stampsPerCoupon}`+(i.paused?" (next coupon only after the current one is used)":"")].filter(Boolean).join("\n")}
+async function load(){
+  const {orders}=await api("api/orders"), box=$("orders");
+  const typing=box.contains(document.activeElement)&&document.activeElement.tagName!=="BUTTON"; if(typing)return;
+  box.replaceChildren(...orders.map(o=>{
+    const c=el("div",null,"card");c.append(el("b",`${o.number} · ${o.channel} · ${o.status}`));
+    c.append(el("div",o.lines.map(l=>l.qty+" × "+l.name).join(", ")));
+    c.append(el("div",[o.name,o.phone,o.city,o.time,o.pair,o.notes].filter(Boolean).join(" · ")));
+    if(o.status==="open"){
+      const row=el("div",null,"row"),prices={};
+      o.lines.filter(l=>l.price==null).forEach(l=>{const i=el("input");i.type="number";i.step="0.01";i.placeholder="$ each: "+l.name;i.oninput=()=>prices[l.key]=i.value;row.append(i)});
+      const m=el("select");["Cash","EcoCash","Card"].forEach(x=>m.append(el("option",x)));
+      const cp=el("input");cp.placeholder="Free drink coupon (optional)";cp.setAttribute("aria-label","Free drink coupon");row.append(cp);
+      const p=el("button","Mark paid");p.onclick=act(async()=>{p.disabled=true;try{await api(`api/orders/${o.number}/pay`,{method:m.value,prices,coupon:cp.value});document.activeElement.blur();await load()}finally{p.disabled=false}});
+      const x=el("button","Cancel","alt");x.onclick=act(async()=>{await api(`api/orders/${o.number}/cancel`,{});document.activeElement.blur();await load()});
+      row.append(m,p,x);c.append(row);
+    }
+    if(o.invoice){c.append(el("pre",message(o)));if(o.phone){const a=el("a","Send receipt on WhatsApp");a.href=`https://wa.me/${o.phone}?text=${encodeURIComponent(message(o))}`;a.target="_blank";a.rel="noopener";c.append(a)}}
+    return c}));
+}
+fetch("api/menu").then(r=>r.json()).then(m=>{menu=m;for(const [k,v] of Object.entries(m.items)){const o=el("option",v.name+(v.price==null?"":" $"+v.price.toFixed(2)));o.value=k;$("item").append(o)}});
+$("go").onclick=act(async()=>{pin=$("pin").value;await load()});
+$("add").onclick=()=>{const k=$("item").value;basket[k]=(basket[k]||0)+1;showBasket()};
+$("clear").onclick=()=>{basket={};showBasket()};
+$("create").onclick=act(async()=>{await api("api/orders",{items:basket,channel:$("channel").value,phone:$("phone").value});basket={};showBasket();$("phone").value="";await load()});
+$("redeem").onclick=act(async()=>{const r=await api("api/redeem",{code:$("code").value});$("err").textContent=r.code+" accepted. One free class.";$("code").value=""});
+$("transfer").onclick=act(async()=>{$("tsend").hidden=true;const r=await api("api/transfer",{code:$("tcode").value,from:$("tfrom").value,to:$("tto").value});$("err").textContent="Transferred. New code: "+r.code;$("tsend").href=`https://wa.me/${r.to}?text=${encodeURIComponent("A friend sent you a free Whisk class or drink! Your coupon: "+location.origin+"/coupon?code="+r.code)}`;$("tsend").hidden=false;$("tcode").value=$("tfrom").value=$("tto").value=""});
+$("code").addEventListener("keydown",e=>{if(e.key==="Enter")$("redeem").click()});
+setInterval(()=>{if(pin)load().catch(()=>{})},5000);
+</script></body></html>
